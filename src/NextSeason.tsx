@@ -39,10 +39,10 @@ export function NextSeason({ contest, onSignIn }: { contest: Contest | null; onS
       {onSignIn && (
         <div className="nextjoin">
           <p>
-            <strong>Sign-ups open in December.</strong> Look around in the meantime: the bracket, the
-            standings and how this fall&apos;s rehearsal finished are all open to read.
+            <strong>Registration is open.</strong> Sign in to pick your games, or look around first: the
+            bracket, the standings and the rules are all open to read.
           </p>
-          <button className="ghost wide" onClick={onSignIn}>Already playing? Sign in</button>
+          <button className="submit wide" onClick={onSignIn}>Sign in to join</button>
         </div>
       )}
     </div>

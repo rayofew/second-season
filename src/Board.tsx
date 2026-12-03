@@ -130,8 +130,7 @@ export function Board({
             <span className="colhead">{posts.length} on the board</span>
           </div>
           <div className="pending">
-            Anyone can read along. Posting is for players: sign in, or join when registration opens
-            in December.
+            Anyone can read along. Posting is for players: sign in and join a game.
           </div>
           <button className="ghost wide" onClick={onSignIn}>Sign in to post</button>
         </div>

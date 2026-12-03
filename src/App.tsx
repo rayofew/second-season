@@ -325,7 +325,7 @@ export function App() {
         <>
           <div className="card notice">
             You are signed in, but not in {visible.find((each) => each.id === game)?.name ?? 'this game'}.
-            {open.length > 0 ? ' Use My games, at the top, to join one or check where your request stands.' : ' Sign-ups open in December.'}
+            {open.length > 0 ? ' Use My games, at the top, to join one or check where your request stands.' : ' Registration is open: sign in to join.'}
           </div>
           <Visitor tab={tab} go={go} contest={contest} />
         </>
