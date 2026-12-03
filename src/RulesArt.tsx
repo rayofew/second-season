@@ -69,7 +69,7 @@ export function HeadingIcon({ title }: { title: string }) {
 export function PayoutBar({ paid, rounds }: { paid: Breakdown; rounds: number }) {
   if (paid.pot <= 0) return null;
   const pieces = [
-    { key: 'weekly', label: `Best weeks (${rounds} rounds)`, amount: paid.weeklyTotal, className: 'seg-weekly' },
+    { key: 'weekly', label: `Best weeks, all ${rounds} rounds`, amount: paid.weeklyTotal, className: 'seg-weekly' },
     ...paid.places.map((amount, index) => ({
       key: `place-${index}`,
       label: index === 0 ? '1st' : index === 1 ? '2nd' : index === 2 ? '3rd' : `${index + 1}th`,
@@ -79,7 +79,13 @@ export function PayoutBar({ paid, rounds }: { paid: Breakdown; rounds: number })
   ].filter((piece) => piece.amount > 0);
 
   return (
+    // Ray: "the prize pool is hard to see in this view, it should be clearer". So it says what it is
+    // in words first, and every piece wide enough carries its own name and dollars.
     <figure className="payoutbar" aria-label={`Prize pool of ${dollars(paid.pot)}`}>
+      <div className="payoutbar-title">
+        <strong>Where the <b>{dollars(paid.pot)}</b> prize pool goes</strong>
+        <span>{dollars(paid.weeklyTotal)} best weeks + {dollars(paid.pot - paid.weeklyTotal)} overall</span>
+      </div>
       <div className="payoutbar-track">
         {pieces.map((piece) => (
           <span
@@ -88,7 +94,12 @@ export function PayoutBar({ paid, rounds }: { paid: Breakdown; rounds: number })
             style={{ flexGrow: piece.amount }}
             title={`${piece.label}: ${dollars(piece.amount)}`}
           >
-            {piece.amount / paid.pot >= 0.09 && <span className="payoutbar-tag">{piece.key === 'weekly' ? 'Weekly' : piece.label}</span>}
+            {piece.amount / paid.pot >= 0.07 && (
+              <span className="payoutbar-tag">
+                {piece.key === 'weekly' ? (piece.amount / paid.pot >= 0.12 ? 'Best weeks' : 'Weekly') : piece.label}
+                {piece.amount / paid.pot >= 0.12 && <small>{dollars(piece.amount)}</small>}
+              </span>
+            )}
           </span>
         ))}
       </div>
