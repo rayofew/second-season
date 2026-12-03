@@ -2288,3 +2288,39 @@ td { font-variant-numeric: tabular-nums; }
 .prizecard-rounds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .prizecard-rounds span { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--gold) 18%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
 @media (max-width: 480px) { .prizecard { padding: 14px 12px; } .prizecard-pool b { font-size: 36px; } }
+
+/* Low and High Stakes. Ray chose "A plus B": a big switch under the title, and each game its own
+   color — green for Low, gold for High — on the switch, the current menu button and a strip along
+   the top of the page, so nobody sets a lineup in the wrong game. */
+:root {
+  --low-line: #1d9e75; --low-bg: #0f2e26; --low-ink: #9fe1cb;
+  --high-line: #ef9f27; --high-bg: #33260f; --high-ink: #fac775;
+}
+:root[data-theme='light'] {
+  --low-line: #1d9e75; --low-bg: #e1f5ee; --low-ink: #085041;
+  --high-line: #ba7517; --high-bg: #faeeda; --high-ink: #633806;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --low-line: #1d9e75; --low-bg: #e1f5ee; --low-ink: #085041;
+    --high-line: #ba7517; --high-bg: #faeeda; --high-ink: #633806;
+  }
+}
+:root[data-stakes='low'] { --stakes-line: var(--low-line); --stakes-bg: var(--low-bg); --stakes-ink: var(--low-ink); }
+:root[data-stakes='high'] { --stakes-line: var(--high-line); --stakes-bg: var(--high-bg); --stakes-ink: var(--high-ink); }
+:root[data-stakes] body { box-shadow: inset 0 6px 0 var(--stakes-line); }
+:root[data-stakes] nav button[aria-current='true'] { background: var(--stakes-bg); border-color: var(--stakes-line); color: var(--stakes-ink); }
+
+.gameswitch { display: flex; margin: 12px 0 2px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.gameswitch button { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; padding: 11px 10px; font-size: 16px; font-weight: 650;
+  display: inline-flex; align-items: baseline; justify-content: center; gap: 8px; background: var(--panel); color: var(--dim); }
+.gameswitch button + button { border-left: 1px solid var(--line-strong); }
+.gameswitch button small { font-size: 13px; font-weight: 600; opacity: 0.85; }
+.gameswitch button[aria-pressed='true'] { color: var(--ink); background: var(--raised); }
+.gameswitch button.tone-low[aria-pressed='true'] { background: var(--low-bg); color: var(--low-ink); box-shadow: inset 0 -3px 0 var(--low-line); }
+.gameswitch button.tone-high[aria-pressed='true'] { background: var(--high-bg); color: var(--high-ink); box-shadow: inset 0 -3px 0 var(--high-line); }
+@media (max-width: 480px) { .gameswitch button { font-size: 14px; padding: 10px 6px; gap: 5px; } }
+
+.stakesnote { margin: 0 0 var(--gap); padding: 10px 14px; border-radius: 10px; font-size: 14.5px; border: 1px solid; }
+.stakesnote.tone-low { background: var(--low-bg); color: var(--low-ink); border-color: var(--low-line); }
+.stakesnote.tone-high { background: var(--high-bg); color: var(--high-ink); border-color: var(--high-line); }

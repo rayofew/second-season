@@ -16,6 +16,7 @@ import type { Game } from './store/firestore.ts';
 import { GamePickerProvider, GameProvider, OWNER_UID, REHEARSAL, rememberGame, rememberedGame, useGame } from './game.tsx';
 import { MyGames, needsMyGames } from './MyGames.tsx';
 import { NextSeason } from './NextSeason.tsx';
+import { GameSwitch, StakesProvider, stakesLooks } from './stakes.tsx';
 import { Results } from './Results.tsx';
 import type { Contest } from './store/firestore.ts';
 import { isRefusal } from './domain/trouble.ts';
@@ -75,6 +76,23 @@ export function App() {
   const [askGames, setAskGames] = useState<'needed' | 'asked' | null>(null);
   const [recheck, setRecheck] = useState(0);
   const visible = games.filter((each) => each.enabled || user?.uid === OWNER_UID);
+  // Each game's buy-in, to rank them into Low and High Stakes. One read per game on the list.
+  const [buyIns, setBuyIns] = useState<Record<string, number | undefined>>({});
+  const visibleIds = visible.map((each) => each.id).join(',');
+  useEffect(() => {
+    let live = true;
+    void Promise.all(visible.map(async (each) => [each.id, (await readContest(each.id).catch(() => null))?.prizes?.plan?.buyIn] as const))
+      .then((found) => { if (live) setBuyIns(Object.fromEntries(found)); });
+    return () => { live = false; };
+  }, [visibleIds]);
+  const looks = stakesLooks(visible, buyIns);
+  const look = looks[game] ?? null;
+  // The color of the game on screen, for the whole page: the strip along the top and the menu.
+  useEffect(() => {
+    const tone = look?.tone ?? 'plain';
+    if (tone === 'plain') delete document.documentElement.dataset.stakes;
+    else document.documentElement.dataset.stakes = tone;
+  }, [look?.tone]);
 
   useEffect(() => watchGames(setGames), []);
   // A remembered game that has since been switched off or removed falls back to the first one shown.
@@ -289,11 +307,6 @@ export function App() {
             <h1>Second Season</h1>
           </div>
           <span className="headerside">
-            {visible.length > 1 && (
-              <select className="gamepick-select" value={game} aria-label="Game" onChange={(event) => pick(event.target.value)}>
-                {visible.map((each) => <option key={each.id} value={each.id}>{each.name}{each.enabled ? '' : ' (hidden)'}</option>)}
-              </select>
-            )}
             {user && open.length > 0 && askGames === null && (
               <button className="ghost small" onClick={() => setAskGames('asked')}>My games</button>
             )}
@@ -306,8 +319,10 @@ export function App() {
             ? `${contest.name} · ${contest.season} · ${managers} manager${managers === 1 ? '' : 's'}`
             : 'A private playoff contest'}
         </p>
+        <GameSwitch games={visible} current={game} looks={looks} pick={pick} />
       </header>
 
+      <StakesProvider value={look}>
       <GameProvider value={game}>
       <GamePickerProvider value={{ games: visible, pick }}>
       <div key={game}>
@@ -381,6 +396,7 @@ export function App() {
       </div>
       </GamePickerProvider>
       </GameProvider>
+      </StakesProvider>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import type { StatLine } from './domain/scoring.ts';
 import { Breakdown } from './Breakdown.tsx';
 import type { Contest, PoolPlayer, RoundTeams } from './store/firestore.ts';
 import { useGame } from './game.tsx';
+import { useStakes } from './stakes.tsx';
 
 /**
  * Where the game is played: nine slots, and the consequence of touching any of them.
@@ -47,6 +48,7 @@ export function RosterBuilder({
   onDone?: () => void;
 }) {
   const CONTEST = useGame();
+  const stakes = useStakes();
   const [contest, setContest] = useState<Contest | null>(null);
   const [teams, setTeams] = useState<RoundTeams | null>(null);
   const [pool, setPool] = useState<PoolPlayer[]>([]);
@@ -322,6 +324,12 @@ export function RosterBuilder({
 
   return (
     <div>
+      {/* Ray: so nobody in both games saves a lineup into the wrong one. */}
+      {stakes && stakes.tone !== 'plain' && (
+        <div className={`stakesnote tone-${stakes.tone}`}>
+          You&apos;re editing your <strong>{stakes.label}</strong> team{stakes.buyIn ? ` ($${stakes.buyIn} game)` : ''}
+        </div>
+      )}
       {opened && (
         <Breakdown
           name={opened.name}
