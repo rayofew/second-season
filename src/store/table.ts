@@ -41,7 +41,13 @@ export async function loadTable(contestId: string, { visitor = false }: { visito
   if (!contest) return null;
 
   const now = new Date();
-  const locked = contest.rounds.filter((round) => (contest.locks[String(round.round)] ?? now) <= now);
+  // A round counts once its lock has passed, or once it is final. A round with no lock yet has not
+  // been played: counting it as locked sent Standings on a new game (no locks until the January
+  // setup) off to read lineups that do not exist, and a visitor got "That was refused" for it.
+  const locked = contest.rounds.filter((round) => {
+    const at = contest.locks[String(round.round)];
+    return round.status === 'final' || (at !== undefined && at <= now);
+  });
   const [people, board, paid] = await Promise.all([
     // The public team list for everybody, member or not: names and logos are all a table draws,
     // and it is one read rather than one per manager. A visitor is refused the entries fallback.

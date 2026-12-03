@@ -61,12 +61,16 @@ export function Standings({ uid, visitor = false }: { uid: string; visitor?: boo
         // The pot is worth showing before anything has been played; the table is not.
         setPlacings(loaded.placings);
       } catch (cause) {
-        setProblem(explain(cause));
+        // A visitor was shown the signed-in refusal message, about locks and wrong accounts, which
+        // means nothing to somebody who has not signed in at all.
+        setProblem(visitor
+          ? 'The standings appear once the first round kicks off. Until then, have a look at the Rules or sign in to join.'
+          : explain(cause));
       }
     })();
   }, [uid, visitor]);
 
-  if (problem) return <div className="card gate"><p className="problem">{problem}</p></div>;
+  if (problem) return <div className="card gate"><p className={visitor ? undefined : 'problem'}>{problem}</p></div>;
   if (!placings) return <div className="card gate"><p>Working out the table…</p></div>;
   if (placings.length === 0) {
     return (
