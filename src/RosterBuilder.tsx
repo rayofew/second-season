@@ -4,7 +4,7 @@ import { EASTSIDE } from './domain/rules.ts';
 import type { Position } from './domain/rules.ts';
 import { standingsFor, wouldBeWorth } from './domain/multiplier.ts';
 import type { HeldPlayer } from './domain/multiplier.ts';
-import { readContest, readHistory, readPool, readTeams, recordMoves, saveRoster } from './store/firestore.ts';
+import { readContest, readHistory, readMine, readPool, readTeams, recordMoves, saveRoster } from './store/firestore.ts';
 import type { Move } from './store/firestore.ts';
 import { PlayerRow } from './PlayerRow.tsx';
 import { changed } from './domain/unsaved.ts';
@@ -89,6 +89,9 @@ export function RosterBuilder({
   // When each club plays, so nobody picks a man whose game is already over.
   const [games, setGames] = useState<Map<string, ClubGame>>(new Map());
   const [problem, setProblem] = useState<string | null>(null);
+  // Loaded, and whether this person has a team in the game at all (a commissioner may only run it).
+  const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(true);
 
   /**
    * The scores again, while there is football on.
@@ -106,11 +109,14 @@ export function RosterBuilder({
         const found = await readContest(CONTEST);
         if (!found) { setProblem('No contest found.'); return; }
         const round = found.currentRound;
-        const [roundTeams, board, past] = await Promise.all([
+        const [roundTeams, board, past, mine] = await Promise.all([
           readTeams(CONTEST, round),
           readPool(CONTEST),
           readHistory(CONTEST, uid, round),
+          readMine(CONTEST, uid).catch(() => null),
         ]);
+        setPlaying(Boolean(mine));
+        setReady(true);
         setContest(found);
         setTeams(roundTeams);
         setPool(board);
@@ -195,7 +201,31 @@ export function RosterBuilder({
   }, [history, roster, round]);
 
   if (problem) return <div className="card gate"><p className="problem">{problem}</p></div>;
-  if (!contest || !teams) return <div className="card gate"><p>Loading your team…</p></div>;
+  if (!ready || !contest) return <div className="card gate"><p>Loading your team…</p></div>;
+  // Ray: "it shouldn't allow yet". It sat on Loading for ever, waiting for a bracket that is only
+  // drawn in January. Say so, and say when.
+  if (!playing) {
+    return (
+      <div className="card gate">
+        <h2>You&apos;re running this game, not playing in it</h2>
+        <p>To have a team here too, use <strong>My games</strong> at the top to join, then let yourself in from Commish.</p>
+      </div>
+    );
+  }
+  if (!teams || pool.length === 0) {
+    return (
+      <div className="card gate">
+        {stakes && stakes.tone !== 'plain' && (
+          <div className={`stakesnote tone-${stakes.tone}`}>Your <strong>{stakes.label}</strong> team</div>
+        )}
+        <h2>Picks aren&apos;t open yet</h2>
+        <p>
+          The player pool and the bracket are set once the NFL playoff field is known, after the last
+          regular-season games in early January. Come back then to pick your {contest.rounds.length > 0 ? 'Wild Card' : ''} team.
+        </p>
+      </div>
+    );
+  }
 
   const lock = contest.locks[String(round)];
   const locked = onBehalfOf ? false : lock ? lock <= new Date() : false;
