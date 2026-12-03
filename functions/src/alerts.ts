@@ -25,7 +25,9 @@ export const applicationAlert = onDocumentCreated(
   { document: 'contests/{contestId}/applications/{uid}', secrets: [NTFY_TOPIC] },
   async (event) => {
     const application = event.data?.data();
-    if (!application) return;
+    // Only a real request to join: the join form always stamps appliedAt. An email-only note the
+    // site used to leave for a commissioner who merely opened a game is not one.
+    if (!application?.appliedAt) return;
     const { contestId, uid } = event.params;
     const db = getFirestore();
 
