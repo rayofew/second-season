@@ -11,7 +11,7 @@ import { Version } from './Version.tsx';
 import { Home } from './Home.tsx';
 import { Theme } from './Theme.tsx';
 import { SignIn, SignOut, useUser } from './Auth.tsx';
-import { FALLBACK_GAMES, buildLineups, noteVisit, readContest, readEntries, readLeague, readMine, readPosts, readTeamLabels, rememberEmail, syncTeamLabels, watchGames } from './store/firestore.ts';
+import { FALLBACK_GAMES, buildLineups, noteVisit, readContest, readEntries, readLeague, readMine, readPosts, readTeamLabels, rememberEmail, clearBlankEntry, syncTeamLabels, watchGames } from './store/firestore.ts';
 import type { Game } from './store/firestore.ts';
 import { GamePickerProvider, GameProvider, OWNER_UID, REHEARSAL, rememberGame, rememberedGame, useGame } from './game.tsx';
 import { MyGames, needsMyGames } from './MyGames.tsx';
@@ -223,6 +223,8 @@ export function App() {
     void (async () => {
       try {
         const found = await readContest(CONTEST);
+        // Only in a game not yet under way: once rounds are played, nothing about an entry is touched.
+        if (found?.status === 'upcoming' && found.commissioners?.includes(user.uid)) await clearBlankEntry(CONTEST, user.uid).catch(() => undefined);
         // His own entry, which is also the membership test: the rules refuse it to anybody who has
         // none. One read, where reading the whole league to find out cost one per manager.
         const mine = await readMine(CONTEST, user.uid);
@@ -237,9 +239,13 @@ export function App() {
         setMember(true);
         // So the commissioner can reach him. Written to the application, which only the two of
         // them can read, rather than to the entry, which the whole league can.
-        void rememberEmail(CONTEST, user.uid, user.email).catch(() => undefined);
-        // And a note that he was here, so the commissioner can see who has never opened it.
-        void noteVisit(CONTEST, user.uid).catch(() => undefined);
+        // Only for somebody actually in the game: both write with merge, which would otherwise make a
+        // commissioner who merely runs it into a blank player (and an application, and an alert).
+        if (mine) {
+          void rememberEmail(CONTEST, user.uid, user.email).catch(() => undefined);
+          // And a note that he was here, so the commissioner can see who has never opened it.
+          void noteVisit(CONTEST, user.uid).catch(() => undefined);
+        }
         // The commissioner keeps the public team list in step with the entries, so a rename by any
         // route reaches visitors the next time he opens the app.
         //

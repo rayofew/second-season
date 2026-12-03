@@ -347,6 +347,29 @@ export async function readEntries(contestId: string): Promise<Manager[]> {
  * He could therefore lie about it, and it does not matter. The question it answers is "has Eric
  * ever actually opened the thing I sent him", and nobody fakes having not used an app.
  */
+/**
+ * Clears the blank entry a commissioner's own visit used to leave in a game he runs but never joined.
+ *
+ * Ray, looking at his new $50 game: an entry under his account id, "no number", "Owes $50". The
+ * visit counter and the email note wrote with merge, which creates the document when there is none,
+ * and the rules let a commissioner create entries — so opening a game made him a player in it. Those
+ * writes now wait for a real entry; this takes away what they already left. Only an entry nobody
+ * ever admitted (no name, no team, no join time) is touched, and only the email-only application
+ * that came with it.
+ */
+export async function clearBlankEntry(contestId: string, uid: string): Promise<void> {
+  const entry = await getDoc(doc(db, 'contests', contestId, 'entries', uid));
+  const data = entry.exists() ? entry.data() : null;
+  if (data && !data.name && !data.teamName && !data.joinedAt) {
+    await deleteDoc(doc(db, 'contests', contestId, 'entries', uid));
+  }
+  const application = await getDoc(doc(db, 'contests', contestId, 'applications', uid)).catch(() => null);
+  const asked = application?.exists() ? application.data() : null;
+  if (asked && !asked.teamName && !asked.name && !asked.appliedAt) {
+    await deleteDoc(doc(db, 'contests', contestId, 'applications', uid));
+  }
+}
+
 export async function noteVisit(contestId: string, uid: string): Promise<void> {
   await setDoc(
     doc(db, 'contests', contestId, 'entries', uid),
