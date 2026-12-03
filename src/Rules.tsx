@@ -134,7 +134,7 @@ export function Rules() {
 
       <Section title="Signing Up">
         <ul>
-          <li>Registration opens in <strong>December</strong>.</li>
+          <li><strong>Registration is open.</strong> Sign in and pick the games you want to play.</li>
           <li>Low Stakes and High Stakes are entered as <strong>separate teams</strong>. If you participate in both, manage each team separately.</li>
           {contest?.cap ? <li>This game is capped at <strong>{contest.cap} players</strong>. Once it is full, anyone else who signs up goes on a <strong>waitlist</strong> and gets in if a spot opens.</li> : null}
         </ul>
