@@ -95,9 +95,16 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // Ray, testing sign-up: stuck on "One moment…" with no idea why. It was waiting on Google's own
+  // window, which had opened behind the browser or been blocked. So while it waits, it says where to
+  // look and offers a way out. (Not a same-tab redirect: with the sign-in on firebaseapp.com and the
+  // site on spiteapps.app, browsers now drop a redirect's result, so it would fail silently.)
+  const [withGoogle, setWithGoogle] = useState(false);
 
   function change(next: Mode) {
     setMode(next);
+    setBusy(false);
+    setWithGoogle(false);
     setProblem(null);
     setSent(false);
   }
@@ -122,11 +129,18 @@ export function SignIn() {
       const code = (cause as { code?: string }).code ?? '';
       // Closing the popup is a decision, not a failure, and should not be reported as one.
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      if (code === 'auth/popup-blocked') {
+        setProblem('Your browser blocked the Google window. Allow pop-ups for this site and try again, or use an email and password below.');
+        return;
+      }
       setProblem(saidPlainly(code, (cause as Error).message));
     } finally {
       setBusy(false);
+      setWithGoogle(false);
     }
   }
+
+  const viaGoogle = () => { setWithGoogle(true); void attempt(() => signInWithPopup(auth, google)); };
 
   const withEmail = () => void attempt(async () => {
     if (mode === 'lost') {
@@ -176,10 +190,16 @@ export function SignIn() {
             <>
               {/* The same call either way: Google makes the account the first time and knows you
                   after that. Only the word changes, because only the intention has. */}
-              <button className="gbtn" disabled={busy} onClick={() => void attempt(() => signInWithPopup(auth, google))}>
+              <button className="gbtn" disabled={busy} onClick={viaGoogle}>
                 <GoogleMark />
-                <span>{mode === 'new' ? 'Sign up with Google' : 'Sign in with Google'}</span>
+                <span>{withGoogle ? 'Finish in the Google window…' : mode === 'new' ? 'Sign up with Google' : 'Sign in with Google'}</span>
               </button>
+              {withGoogle && (
+                <p className="authsaid">
+                  A Google window should have opened. If you can't see it, it may be behind this one.{' '}
+                  <button className="linky inline" onClick={viaGoogle}>Open it again</button>
+                </p>
+              )}
 
               <div className="or"><span>or with an email address</span></div>
             </>
@@ -212,8 +232,8 @@ export function SignIn() {
 
             {problem && <p className="problem">{problem}</p>}
 
-            <button className="submit wide" type="submit" disabled={busy}>
-              {busy ? 'One moment…'
+            <button className="submit wide" type="submit" disabled={busy && !withGoogle}>
+              {busy && !withGoogle ? 'One moment…'
                 : mode === 'new' ? 'Create account'
                 : mode === 'lost' ? 'Send the link'
                 : 'Sign in'}
