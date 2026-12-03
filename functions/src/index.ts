@@ -6,6 +6,7 @@ import type { Decision, Field, Matchup } from '../../src/domain/advance.ts';
 import { EASTSIDE } from '../../src/domain/rules.ts';
 import type { ContestSettings } from '../../src/domain/rules.ts';
 import type { StatLine } from '../../src/domain/scoring.ts';
+export { applicationAlert } from './alerts.ts';
 import { carriedTeam, scoreRound } from '../../src/domain/scoreround.ts';
 import type { PoolEntry } from '../../src/domain/scoreround.ts';
 
