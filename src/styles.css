@@ -2258,3 +2258,33 @@ td { font-variant-numeric: tabular-nums; }
 .payslider-figures b { font-size: 20px; font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .payslider-figures b { font-size: 16px; } .payslider-count b { font-size: 26px; } }
 .stakespick { margin: 0 0 var(--gap); padding: 14px 16px; border: 2px dashed var(--gold); border-radius: var(--radius); text-align: center; color: var(--dim); }
+
+/* The prize card on Rules. Ray: "layout the prize money better". One card: slider, the pool as the
+   big number, then the overall prizes as a podium beside the best week. */
+.prizecard { margin: 6px 0 4px; padding: 16px 18px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--raised); }
+.prizecard-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.prizecard-switch > span { font-size: 14px; font-weight: 700; color: var(--dim); }
+.subnav.stakes.compact { margin: 0; }
+.subnav.stakes.compact button { min-height: 36px; padding: 6px 14px; font-size: 14px; flex: 0 0 auto; min-width: 0; }
+.prizecard-label { font-size: 13px; color: var(--dim); }
+.prizecard-slide { display: flex; align-items: center; gap: 14px; }
+.prizecard-slide .payslider-range { flex: 1; margin: 0; }
+.prizecard-count { font-size: 28px; color: var(--gold); min-width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+.prizecard-ends { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13px; color: var(--dim); }
+.prizecard-pool { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 18px 0 12px; text-align: center; }
+.prizecard-pool b { font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.prizecard-strip { display: flex; height: 12px; border-radius: 6px; overflow: hidden; }
+.prizecard-strip i { display: block; min-width: 4px; }
+.prizecard-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 16px; }
+.prizecard-box { padding: 14px 16px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.prizecard-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.prizecard-head strong { font-size: 16px; }
+.prizecard-head span { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.prizecard-place { display: grid; grid-template-columns: 40px minmax(0, 1fr) 76px; align-items: center; gap: 10px; margin: 7px 0; }
+.prizecard-place span { font-weight: 700; }
+.prizecard-place i { display: block; height: 20px; border-radius: 5px; background: var(--live); }
+.prizecard-place b { text-align: right; font-variant-numeric: tabular-nums; }
+.prizecard-week { display: block; font-size: 30px; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.prizecard-rounds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.prizecard-rounds span { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--gold) 18%, transparent); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+@media (max-width: 480px) { .prizecard { padding: 14px 12px; } .prizecard-pool b { font-size: 36px; } }

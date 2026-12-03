@@ -7,7 +7,7 @@ import type { Plan, Tier } from './domain/payouts.ts';
 import { EASTSIDE } from './domain/rules.ts';
 import type { Scoring, Slot } from './domain/rules.ts';
 import { useGame, useGamePicker } from './game.tsx';
-import { HeadingIcon, PayoutBar, Staircase, Timeline } from './RulesArt.tsx';
+import { HeadingIcon, Staircase, Timeline } from './RulesArt.tsx';
 
 /**
  * The rules, laid out the way Ray wrote them.
@@ -49,6 +49,8 @@ const range = (tiers: readonly Tier[], tier: Tier, index: number) => {
 };
 
 /** What each weekly spot in a band is worth, in whole dollars, the way breakdown() splits it. */
+const ordinalShort = (place: number) => (place === 1 ? '1st' : place === 2 ? '2nd' : place === 3 ? '3rd' : `${place}th`);
+const roundNames = (rounds: number) => (rounds === 4 ? ['Wild Card', 'Divisional', 'Conference', 'Super Bowl'] : Array.from({ length: rounds }, (_, index) => `Round ${index + 1}`));
 const weeklySpots = (tier: Tier) => split(tier.amount ?? 0, tier.shares);
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -359,20 +361,28 @@ function StakesMoney({ children }: { children: ReactNode }) {
   const plan = contest?.prizes?.plan ?? null;
   const rounds = (contest?.rounds?.length ?? 0) || 4;
 
+  const switcher = (compact: boolean) => (
+    <nav className={`subnav stakes${compact ? ' compact' : ''}`} aria-label="Which game's money">
+      {stakes.map((each, index) => (
+        <button
+          key={each.id} aria-current={each.id === showing?.id}
+          // On the card it only switches; the buttons above can also close the money again.
+          onClick={() => setChosen(compact ? each.id : each.id === chosen ? null : each.id)}
+        >
+          {label(index)}
+          {each.contest?.prizes?.plan && <span className="stakesfee">{dollars(each.contest.prizes.plan.buyIn)}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <>
-      <nav className="subnav stakes" aria-label="Which game's money">
-        {stakes.map((each, index) => (
-          <button key={each.id} aria-current={each.id === showing?.id} onClick={() => setChosen(each.id === chosen ? null : each.id)}>
-            {label(index)}
-            {each.contest?.prizes?.plan && <span className="stakesfee">{dollars(each.contest.prizes.plan.buyIn)}</span>}
-          </button>
-        ))}
-      </nav>
+      {switcher(false)}
       {!showing
         ? <p className="stakespick">Pick <strong>{stakes.length === 2 ? 'Low Stakes or High Stakes' : 'a game'}</strong> to see its entry fee, prizes and payout slider.</p>
         : plan
-        ? <RulesMoney key={showing.id} plan={plan} draft={!contest?.prizes?.lockedAt} rounds={rounds} paid={showing.paid} cap={contest?.cap ?? null} />
+        ? <RulesMoney key={showing.id} plan={plan} draft={!contest?.prizes?.lockedAt} rounds={rounds} paid={showing.paid} cap={contest?.cap ?? null} switcher={switcher(true)} />
         : (
           <Section title="Entry Fees and Prize Pool">
             <p className="rulenote">
@@ -390,7 +400,11 @@ function StakesMoney({ children }: { children: ReactNode }) {
  * worked example, and how ties are paid. Every figure is breakdown() or split(), the same arithmetic
  * that pays it, so the page cannot promise a dollar the game would not pay.
  */
-export function RulesMoney({ plan, draft, rounds, paid, cap = null }: { plan: Plan; draft: boolean; rounds: number; paid: number | null; cap?: number | null }) {
+export function RulesMoney({ plan, draft, rounds, paid, cap = null, switcher }: {
+  plan: Plan; draft: boolean; rounds: number; paid: number | null; cap?: number | null;
+  /** The Low / High Stakes buttons, repeated on the prize card so switching needs no scroll. */
+  switcher?: ReactNode;
+}) {
   const weekly = [...plan.weeklyTiers].sort((a, b) => a.upTo - b.upTo);
   const places = [...plan.tiers].sort((a, b) => a.upTo - b.upTo);
   const spotsWide = Math.max(1, ...weekly.map((tier) => tier.shares.length));
@@ -398,6 +412,7 @@ export function RulesMoney({ plan, draft, rounds, paid, cap = null }: { plan: Pl
   // paid entries, as his written example does, and anybody can drag it to any size of field.
   const [exampleField, setExampleField] = useState(Math.min(10, cap ?? 10));
   const example = breakdown(exampleField, plan, rounds);
+  const [showAll, setShowAll] = useState(false);
   const now = paid && paid > 0 ? breakdown(paid, plan, rounds) : null;
   // The tie example: the first band that pays two weekly spots, and two tied for the top of it.
   const twoSpot = weekly.find((tier) => tier.shares.length >= 2);
@@ -467,59 +482,63 @@ export function RulesMoney({ plan, draft, rounds, paid, cap = null }: { plan: Pl
       </Section>
 
       <Section title={`Example: ${exampleField} Paid Entries`}>
-        {/* Ray: "make the slider bar more prominent, its a cool feature". A panel of its own, a thick
-            gold track filled up to the value, and the three figures people actually want to know
-            changing as it moves. */}
-        <div className="payslider">
-          <div className="payslider-top">
-            <span className="payslider-ask">Drag to see the payouts for any number of paid entries</span>
-            <span className="payslider-count"><b>{exampleField}</b> paid</span>
+        {/* Ray: "layout the prize money better. it looks horrible". One card in place of a strip, a bar
+            and three tables: the slider, the pool as the big number, then the overall prizes as a
+            podium beside the best week. Every figure is still breakdown()'s, the arithmetic that pays. */}
+        <div className="prizecard">
+          {switcher && <div className="prizecard-switch">{switcher}<span>{dollars(plan.buyIn)} per team</span></div>}
+          <div className="prizecard-slide">
+            <span className="prizecard-label">Paid entries</span>
+            <input
+              className="payslider-range" type="range" min={2} max={cap ?? 120} value={exampleField} aria-label="Paid entries"
+              style={{ ['--fill' as string]: `${((exampleField - 2) / Math.max(1, (cap ?? 120) - 2)) * 100}%` }}
+              onChange={(event) => setExampleField(Number(event.target.value))}
+            />
+            <b className="prizecard-count">{exampleField}</b>
           </div>
-          <input
-            className="payslider-range" type="range" min={2} max={cap ?? 120} value={exampleField} aria-label="Paid entries"
-            style={{ ['--fill' as string]: `${((exampleField - 2) / Math.max(1, (cap ?? 120) - 2)) * 100}%` }}
-            onChange={(event) => setExampleField(Number(event.target.value))}
-          />
-          <div className="payslider-ends"><span>2</span><span>{cap ? `${cap} (full)` : 120}</span></div>
-          <div className="payslider-figures">
-            <span><small>Prize pool</small><b>{dollars(example.pot)}</b></span>
-            <span><small>1st place</small><b>{dollars(example.places[0] ?? 0)}</b></span>
-            <span><small>Best week, each round</small><b>{dollars(example.weeklySpots[0] ?? 0)}</b></span>
+          <div className="prizecard-ends"><span>2</span><span>{cap ? `Capped at ${cap}` : 'Drag to any size'}</span></div>
+
+          <div className="prizecard-pool">
+            <span className="prizecard-label">Prize pool</span>
+            <b>{dollars(example.pot)}</b>
+            <span className="prizecard-label">{exampleField} teams × {dollars(plan.buyIn)} · every dollar is paid out</span>
+          </div>
+          <div className="prizecard-strip" aria-hidden="true">
+            <i className="seg-weekly" style={{ flexGrow: example.weeklyTotal }} />
+            <i className="seg-0" style={{ flexGrow: example.placesPool }} />
+          </div>
+          <div className="prizecard-ends"><span>Best weeks {dollars(example.weeklyTotal)}</span><span>Overall {dollars(example.placesPool)}</span></div>
+
+          <div className="prizecard-cols">
+            <div className="prizecard-box">
+              <div className="prizecard-head"><strong>Overall prizes</strong><span>{dollars(example.placesPool)}</span></div>
+              {(showAll ? example.places : example.places.slice(0, 5)).map((amount, index) => (
+                <div className="prizecard-place" key={index}>
+                  <span>{ordinalShort(index + 1)}</span>
+                  <i style={{ width: `${Math.max(4, (amount / (example.places[0] || 1)) * 100)}%`, opacity: Math.max(0.45, 1 - index * 0.1) }} />
+                  <b>{dollars(amount)}</b>
+                </div>
+              ))}
+              {example.places.length > 5 && (
+                <button className="linky inline" onClick={() => setShowAll(!showAll)}>
+                  {showAll ? 'Show the top 5' : `Show all ${example.places.length}`}
+                </button>
+              )}
+            </div>
+            <div className="prizecard-box">
+              <div className="prizecard-head"><strong>Best week</strong><span>{dollars(example.weeklyTotal)} total</span></div>
+              <b className="prizecard-week">{example.weeklySpots.length > 0 ? example.weeklySpots.map(dollars).join(' / ') : '—'}</b>
+              <span className="prizecard-label">
+                {example.weeklySpots.length > 1 ? `to the top ${example.weeklySpots.length} raw scores` : 'to the top raw score'}, every round
+              </span>
+              <div className="prizecard-rounds">
+                {roundNames(rounds).map((name) => (
+                  <span key={name}>{name} {dollars(example.weeklySpots.reduce((a, b) => a + b, 0))}</span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-        <PayoutBar paid={example} rounds={rounds} />
-        <Grid
-          head={['Prize pool calculation', 'Amount']}
-          right={[1]}
-          rows={[
-            [`Entry fees collected: ${exampleField} × ${dollars(plan.buyIn)}`, dollars(example.pot)],
-            [`Best-week prizes: ${dollars(example.weeklySpots.reduce((a, b) => a + b, 0))} × ${rounds} rounds`, `−${dollars(example.weeklyTotal)}`],
-            [<strong key="l">Remaining for overall prizes</strong>, <strong key="v">{dollars(example.placesPool)}</strong>],
-          ]}
-        />
-        {/* What a best week pays at this size of field, every round. Ray: "the example needs to have
-            the weekly prizes as well" — the table above only took their total off the top. */}
-        {example.weeklySpots.length > 0 && (
-          <Grid
-            head={['Best week, each round', 'Prize', `All ${rounds} rounds`]}
-            right={[1, 2]}
-            rows={[
-              ...example.weeklySpots.map((amount, index) => [
-                `${ordinalWord(index + 1)} place`, <strong key={`w${index}`}>{dollars(amount)}</strong>, dollars(amount * rounds),
-              ]),
-              [<strong key="wt">Total</strong>, <strong key="wr">{dollars(example.weeklySpots.reduce((a, b) => a + b, 0))}</strong>, <strong key="wa">{dollars(example.weeklyTotal)}</strong>],
-            ]}
-          />
-        )}
-        <Grid
-          head={['Overall finish', 'Share', 'Payout']}
-          right={[1, 2]}
-          rows={example.places.map((amount, index) => [ordinalWord(index + 1), `${example.shares[index]}%`, <strong key={index}>{dollars(amount)}</strong>])}
-        />
-        <p>
-          All <strong>{dollars(example.pot)}</strong> is paid out: <strong>{dollars(example.weeklyTotal)}</strong> in
-          best-week prizes and <strong>{dollars(example.placesPool)}</strong> in overall prizes.
-        </p>
       </Section>
 
       <Section title="Overall Standings Tiebreakers">
