@@ -2326,3 +2326,14 @@ td { font-variant-numeric: tabular-nums; }
 .stakesnote { margin: 0 0 var(--gap); padding: 10px 14px; border-radius: 10px; font-size: 14.5px; border: 1px solid; }
 .stakesnote.tone-low { background: var(--low-bg); color: var(--low-ink); border-color: var(--low-line); }
 .stakesnote.tone-high { background: var(--high-bg); color: var(--high-ink); border-color: var(--high-line); }
+
+/* Invite a friend: on Home while sign-ups are open, and smaller on the waiting screen. */
+.invite { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 16px; margin-top: 12px;
+  border-color: var(--good-line); background: var(--good-bg); }
+.invitewords { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 220px; }
+.invitewords strong { font-size: 16px; }
+.invitewords span { color: var(--dim); font-size: 14px; }
+.invitewords .invitesaid { color: var(--live); font-weight: 600; overflow-wrap: anywhere; }
+.invitebutton { flex: none; font-weight: 700; }
+.invite.compact { padding: 12px 16px; }
+@media (max-width: 480px) { .invitebutton { width: 100%; } }

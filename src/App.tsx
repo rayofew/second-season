@@ -17,6 +17,7 @@ import { GamePickerProvider, GameProvider, OWNER_UID, REHEARSAL, rememberGame, r
 import { MyGames, needsMyGames } from './MyGames.tsx';
 import { NextSeason } from './NextSeason.tsx';
 import { GameSwitch, StakesProvider, stakesLooks } from './stakes.tsx';
+import { InviteFriend } from './Invite.tsx';
 import { Results } from './Results.tsx';
 import type { Contest } from './store/firestore.ts';
 import { isRefusal } from './domain/trouble.ts';
@@ -86,6 +87,9 @@ export function App() {
     return () => { live = false; };
   }, [visibleIds]);
   const looks = stakesLooks(visible, buyIns);
+  // The buy-ins of the games still taking sign-ups, for the line the invite writes.
+  // Hidden games (the owner sees them) are left out: a friend could not join one.
+  const openBuyIns = open.filter((each) => each.enabled).map((each) => buyIns[each.id] ?? 0);
   const look = looks[game] ?? null;
   // The color of the game on screen, for the whole page: the strip along the top and the menu.
   useEffect(() => {
@@ -348,6 +352,7 @@ export function App() {
             You are signed in, but not in {visible.find((each) => each.id === game)?.name ?? 'this game'}.
             {open.length > 0 ? ' Use My games, at the top, to join one or check where your request stands.' : ' Registration is open: sign in to join.'}
           </div>
+          {open.length > 0 && <InviteFriend buyIns={openBuyIns} compact />}
           <Visitor tab={tab} go={go} contest={contest} />
         </>
       ) : (
@@ -370,11 +375,14 @@ export function App() {
           </nav>
 
           {tab === 'home' ? (
+            <>
+            {open.length > 0 && <InviteFriend buyIns={openBuyIns} />}
             <Home
               uid={user.uid}
               onGoToTeam={() => go('team')}
               onGoToBoard={() => go('board')}
             />
+            </>
           )
             : tab === 'team' ? (
               <RosterBuilder
