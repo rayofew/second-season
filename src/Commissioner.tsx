@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { explain } from './domain/trouble.ts';
-import { admitManager, declineApplication, openTeam, readApplications, readContest, readEntries, readNotice, readStandIns, removeManager, setCommissioners, setPaid, syncTeamLabels } from './store/firestore.ts';
+import { admitManager, declineApplication, openTeam, readApplications, readContest, readEntries, readNotice, readStandIns, removeManager, watchApplications, setCommissioners, setPaid, syncTeamLabels } from './store/firestore.ts';
 import type { Application, Contest, Manager, StandInRegister } from './store/firestore.ts';
 import { dialable, formatPhone } from './domain/phone.ts';
 import { Advance } from './Advance.tsx';
@@ -115,6 +115,8 @@ export function Commissioner({ uid }: { uid: string }) {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  // Somebody asking to join while this screen is open shows up without a reload.
+  useEffect(() => watchApplications(CONTEST, () => { void load(); }), [CONTEST, load]);
 
   async function act(uid: string, work: () => Promise<void>) {
     setBusy(uid);

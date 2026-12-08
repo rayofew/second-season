@@ -435,6 +435,20 @@ export interface Application {
   logo: string;
 }
 
+/**
+ * Calls back whenever somebody asks to join, takes a request back or is let in, so the Commish
+ * waiting list keeps up without a reload. Ray: 'mychal signed up for the 50 dollar game i dont see
+ * him' — the screen had read the list once, when it opened.
+ */
+export function watchApplications(contestId: string, onChange: () => void): () => void {
+  let first = true;
+  return onSnapshot(collection(db, 'contests', contestId, 'applications'), () => {
+    // The first snapshot is the list the screen has just read for itself.
+    if (first) { first = false; return; }
+    onChange();
+  }, () => undefined);
+}
+
 /** Who has asked to join. Refused to anyone but the commissioner. */
 export async function readApplications(contestId: string): Promise<Application[]> {
   const snapshot = await getDocs(collection(db, 'contests', contestId, 'applications'));

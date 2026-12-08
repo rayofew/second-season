@@ -136,7 +136,9 @@ button { cursor: pointer; }
 
 .wrap { max-width: 860px; margin: 0 auto; padding: 20px 14px 80px; }
 
-.topline { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.topline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+/* On a phone the buttons drop under the title instead of crowding it (Ray: "my games is inside second season"). */
+.topline .headerside { margin-left: auto; }
 header h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; font-weight: 700; }
 header p { margin: 2px 0 18px; color: var(--dim); font-size: 13px; }
 
