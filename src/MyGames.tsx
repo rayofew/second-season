@@ -10,6 +10,7 @@ import { joinGame, leaveGame, readContest, readProfile, readStanding, readTeamLa
 import type { Game, Profile } from './store/firestore.ts';
 import { REHEARSAL } from './game.tsx';
 import { shrink } from './Register.tsx';
+import { TextTheCommish } from './TextCommish.tsx';
 
 /**
  * The step before anything else, whenever there is a game to sign up for.
@@ -186,6 +187,13 @@ export function MyGames({ user, open, onDone, onCancel }: {
           />
         </div>
       </label>
+
+      {open.some((game) => chosen[game.id] && standing[game.id] !== 'in') && (
+        <p className="notice ready waitingnotice">
+          <strong>Joining puts you on a waiting list.</strong> The commissioner lets each player in by hand.
+          After you save, <TextTheCommish />
+        </p>
+      )}
 
       {problem && <p className="problem">{problem}</p>}
 

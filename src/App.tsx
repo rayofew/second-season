@@ -11,13 +11,14 @@ import { Version } from './Version.tsx';
 import { Home } from './Home.tsx';
 import { Theme } from './Theme.tsx';
 import { SignIn, SignOut, useUser } from './Auth.tsx';
-import { FALLBACK_GAMES, buildLineups, noteVisit, readContest, readEntries, readLeague, readMine, readPosts, readTeamLabels, rememberEmail, clearBlankEntry, syncTeamLabels, watchGames } from './store/firestore.ts';
+import { FALLBACK_GAMES, buildLineups, noteVisit, readContest, readEntries, readLeague, readMine, readPosts, readStanding, readTeamLabels, rememberEmail, clearBlankEntry, syncTeamLabels, watchGames } from './store/firestore.ts';
 import type { Game } from './store/firestore.ts';
 import { GamePickerProvider, GameProvider, OWNER_UID, REHEARSAL, rememberGame, rememberedGame, useGame } from './game.tsx';
 import { MyGames, needsMyGames } from './MyGames.tsx';
 import { NextSeason } from './NextSeason.tsx';
 import { GameSwitch, StakesProvider, stakesLooks } from './stakes.tsx';
 import { InviteFriend } from './Invite.tsx';
+import { TextTheCommish } from './TextCommish.tsx';
 import { Results } from './Results.tsx';
 import type { Contest } from './store/firestore.ts';
 import { isRefusal } from './domain/trouble.ts';
@@ -43,6 +44,8 @@ export function App() {
   const [managers, setManagers] = useState(0);
   // null while we find out; false means signed in but not in this league.
   const [member, setMember] = useState<boolean | null>(null);
+  /** For somebody not in the game on screen: asked and waiting, or never asked. */
+  const [waiting, setWaiting] = useState(false);
   /**
    * Messages said since this manager last looked, counted on the tab.
    *
@@ -86,6 +89,13 @@ export function App() {
       .then((found) => { if (live) setBuyIns(Object.fromEntries(found)); });
     return () => { live = false; };
   }, [visibleIds]);
+  useEffect(() => {
+    setWaiting(false);
+    if (!user || member !== false) return;
+    let current = true;
+    void readStanding(game, user.uid).then((standing) => { if (current) setWaiting(standing === 'waiting'); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [user?.uid, game, member, recheck]);
   const looks = stakesLooks(visible, buyIns);
   // The buy-ins of the games still taking sign-ups, for the line the invite writes.
   // Hidden games (the owner sees them) are left out: a friend could not join one.
@@ -348,10 +358,17 @@ export function App() {
         // Signed in, but not in the game on screen: still waiting to be let in, or never joined.
         // They see what a visitor sees, and "My games" in the header whenever there is one to join.
         <>
+          {waiting ? (
+            <div className="card notice ready waitingnotice">
+              <strong>You are waiting to be let in</strong> to {visible.find((each) => each.id === game)?.name ?? 'this game'}.{' '}
+              <TextTheCommish />
+            </div>
+          ) : (
           <div className="card notice">
             You are signed in, but not in {visible.find((each) => each.id === game)?.name ?? 'this game'}.
             {open.length > 0 ? ' Use My games, at the top, to join one or check where your request stands.' : ' Registration is open: sign in to join.'}
           </div>
+          )}
           {open.length > 0 && <InviteFriend buyIns={openBuyIns} compact />}
           <Visitor tab={tab} go={go} contest={contest} />
         </>

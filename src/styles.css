@@ -2337,3 +2337,8 @@ td { font-variant-numeric: tabular-nums; }
 .invitebutton { flex: none; font-weight: 700; }
 .invite.compact { padding: 12px 16px; }
 @media (max-width: 480px) { .invitebutton { width: 100%; } }
+
+/* "Text the commissioner": the number is the thing to act on, so it reads as a link. */
+.waitingnotice { line-height: 1.5; }
+.waitingnotice strong { color: var(--gold); }
+.textcommish { font-weight: 700; white-space: nowrap; color: var(--gold); }
